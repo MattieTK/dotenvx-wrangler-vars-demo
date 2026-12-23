@@ -3,7 +3,7 @@
  *
  * Utility module for decrypting dotenvx-encrypted values from Cloudflare Worker env bindings.
  *
- * This enables a pattern where encrypted secrets can be stored directly in wrangler.jsonc
+ * This enables a pattern where encrypted secrets can be stored directly in cloudflare.config.ts
  * (safe to commit) while the private key remains a Cloudflare secret.
  */
 
@@ -12,7 +12,7 @@ import dotenvx from '@dotenvx/dotenvx';
 export interface DecryptOptions {
 	/** The private key for decryption (from Cloudflare secrets) */
 	privateKey: string;
-	/** The public key used for encryption (can be in wrangler.jsonc) */
+	/** The public key used for encryption (can be in cloudflare.config.ts) */
 	publicKey?: string;
 }
 

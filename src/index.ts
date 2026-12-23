@@ -1,7 +1,7 @@
 /**
- * Cloudflare Worker with dotenvx-encrypted secrets in wrangler.jsonc
+ * Cloudflare Worker with dotenvx-encrypted secrets in cloudflare.config.ts
  *
- * This demo shows how to store encrypted secrets directly in your Wrangler config
+ * This demo shows how to store encrypted secrets directly in your Worker config
  * (safe to commit) and decrypt them at runtime using dotenvx.
  */
 
@@ -85,7 +85,7 @@ export default {
 			return Response.json(
 				{
 					name: 'dotenvx-wrangler-vars-demo',
-					description: 'Demonstrates encrypted secrets in wrangler.jsonc',
+					description: 'Demonstrates encrypted secrets in cloudflare.config.ts',
 					endpoints: {
 						'/secret': 'Shows the decrypted MY_SECRET value',
 						'/external': 'Shows getSecret() used in a separate function',
@@ -93,7 +93,7 @@ export default {
 						'/kv-test': 'Proves KV binding works after withSecrets()',
 					},
 					how_it_works: [
-						'1. Encrypted values stored in wrangler.jsonc vars (safe to commit)',
+						'1. Encrypted values stored in cloudflare.config.ts vars (safe to commit)',
 						'2. DOTENV_PRIVATE_KEY stored as Cloudflare secret (never commit)',
 						'3. withSecrets(env, handler) decrypts at request start',
 						'4. getSecret(key) available anywhere in your code',

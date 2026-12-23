@@ -2,18 +2,21 @@
 	"name": "2026-01-02-dotenvx-vars",
 	"version": "0.0.0",
 	"private": true,
+	"type": "module",
 	"scripts": {
-		"deploy": "wrangler deploy",
-		"dev": "wrangler dev",
-		"start": "wrangler dev",
+		"build": "cf build",
+		"deploy": "cf deploy",
+		"dev": "cf dev",
+		"start": "cf dev",
 		"test": "vitest",
-		"cf-typegen": "wrangler types"
+		"cf-typegen": "cf workers types"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "^0.8.19",
+		"cf": "^1.3.0",
 		"typescript": "^5.5.2",
 		"vitest": "~3.2.0",
-		"wrangler": "^4.54.0"
+		"wrangler": "^4.177.0"
 	},
 	"dependencies": {
 		"@dotenvx/dotenvx": "^1.51.4"

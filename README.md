@@ -1,21 +1,23 @@
-# dotenvx + Wrangler Vars Demo
+# dotenvx + Worker Vars Demo
 
-**Store encrypted secrets directly in `wrangler.jsonc` using dotenvx encryption.**
+**Store encrypted secrets directly in your Worker config (`cloudflare.config.ts`) using dotenvx encryption.**
 
-This demo shows an alternative pattern to the standard dotenvx Cloudflare integration. Instead of using encrypted `.env` files, you can store encrypted values directly in your Wrangler configuration.
+This demo shows an alternative pattern to the standard dotenvx Cloudflare integration. Instead of using encrypted `.env` files, you can store encrypted values directly in your Worker configuration as plain-text vars.
+
+> This project uses the [Cloudflare CLI (`cf`)](https://developers.cloudflare.com/cf/) and `cloudflare.config.ts`. It was originally a Wrangler project; the same pattern works with Wrangler `vars` in `wrangler.jsonc`.
 
 ## Why This Pattern?
 
 | Approach | Config File | Secrets File | Pros | Cons |
 |----------|-------------|--------------|------|------|
-| **Standard dotenvx** | `wrangler.jsonc` | `.env` (encrypted) | Official approach, auto-decrypt | Two files to manage |
-| **This pattern** | `wrangler.jsonc` with encrypted vars | None | Single config file, explicit | Requires helper code |
+| **Standard dotenvx** | `cloudflare.config.ts` | `.env` (encrypted) | Official approach, auto-decrypt | Two files to manage |
+| **This pattern** | `cloudflare.config.ts` with encrypted vars | None | Single config file, explicit | Requires helper code |
 
 ### When to Use This
 
 - You want a single source of truth for configuration
 - Your team prefers explicit decryption over magic imports
-- You're already using Wrangler vars and want to encrypt some of them
+- You're already using Worker vars and want to encrypt some of them
 
 ### When NOT to Use This
 
@@ -26,11 +28,11 @@ This demo shows an alternative pattern to the standard dotenvx Cloudflare integr
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  wrangler.jsonc (committed to git)                              │
+│  cloudflare.config.ts (committed to git)                        │
 │  ┌───────────────────────────────────────────────────────────┐  │
-│  │ "vars": {                                                 │  │
-│  │   "DOTENV_PUBLIC_KEY": "03d704...",                       │  │
-│  │   "MY_SECRET": "encrypted:BHqsy5L4..."  ← Safe to commit  │  │
+│  │ env: {                                                    │  │
+│  │   DOTENV_PUBLIC_KEY: bindings.text("03d704..."),          │  │
+│  │   MY_SECRET: bindings.text("encrypted:BHqsy...") ← Safe   │  │
 │  │ }                                                         │  │
 │  └───────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
@@ -77,16 +79,21 @@ cat .env
 # MY_SECRET="encrypted:BHqsy5L4..."
 ```
 
-### 3. Add to wrangler.jsonc
+### 3. Add to cloudflare.config.ts
 
-```jsonc
-{
-  "compatibility_flags": ["nodejs_compat"],  // Required!
-  "vars": {
-    "DOTENV_PUBLIC_KEY": "03d704...",        // From .env after encryption
-    "MY_SECRET": "encrypted:BHqsy5L4..."     // The encrypted value
-  }
-}
+```ts
+import { bindings, defineConfig } from 'cf/config';
+
+export default defineConfig({
+	worker: {
+		compatibilityFlags: ['nodejs_compat'], // Required!
+		env: {
+			DOTENV_PUBLIC_KEY: bindings.text('03d704...'), // From .env after encryption
+			MY_SECRET: bindings.text('encrypted:BHqsy5L4...'), // The encrypted value
+			DOTENV_PRIVATE_KEY: bindings.secret(), // Set outside the config
+		},
+	},
+});
 ```
 
 ### 4. Store Private Key as Cloudflare Secret
@@ -95,9 +102,9 @@ cat .env
 # For local development, add to .dev.vars:
 echo 'DOTENV_PRIVATE_KEY=0f940d737...' >> .dev.vars
 
-# For production:
-wrangler secret put DOTENV_PRIVATE_KEY
-# Paste your private key from .env.keys
+# For production, upload it with your next deploy
+# (.env.keys is in .env format and contains DOTENV_PRIVATE_KEY):
+npx cf deploy --secrets-file .env.keys
 ```
 
 ### 5. Use in Your Worker
@@ -166,21 +173,19 @@ const env = getEnv<Env>();  // Full typed env object
 
 ## Production Deployment
 
-### 1. Set the Private Key Secret
+### 1. Deploy with the Private Key Secret
 
 ```bash
-wrangler secret put DOTENV_PRIVATE_KEY
+npx cf deploy --secrets-file .env.keys
 ```
 
-When prompted, paste the private key from your `.env.keys` file.
-
-### 2. Deploy
+`--secrets-file` uploads `DOTENV_PRIVATE_KEY` from your `.env.keys` file with the new version. Once the secret is set, later deploys only need:
 
 ```bash
 npm run deploy
 ```
 
-### 3. Verify
+### 2. Verify
 
 ```bash
 curl https://your-worker.your-subdomain.workers.dev/secret
@@ -199,25 +204,25 @@ curl https://your-worker.your-subdomain.workers.dev/secret
    npx dotenvx encrypt
    ```
 
-3. **Copy to `wrangler.jsonc`**:
-   ```jsonc
-   "vars": {
-     "DOTENV_PUBLIC_KEY": "...",
-     "MY_SECRET": "encrypted:...",
-     "NEW_SECRET": "encrypted:..."  // Add this
-   }
+3. **Copy to `cloudflare.config.ts`**:
+   ```ts
+   env: {
+   	DOTENV_PUBLIC_KEY: bindings.text('...'),
+   	MY_SECRET: bindings.text('encrypted:...'),
+   	NEW_SECRET: bindings.text('encrypted:...'), // Add this
+   },
    ```
 
 4. **Clean up** (optional):
    ```bash
-   rm .env  # The encrypted values are now in wrangler.jsonc
+   rm .env  # The encrypted values are now in cloudflare.config.ts
    ```
 
 ## Security Considerations
 
 ### What's Safe to Commit
 
-- ✅ `wrangler.jsonc` with encrypted values
+- ✅ `cloudflare.config.ts` with encrypted values
 - ✅ `DOTENV_PUBLIC_KEY` (encryption only, can't decrypt)
 - ✅ The `secrets.ts` helper code
 
@@ -304,7 +309,7 @@ import '@dotenvx/dotenvx/config';
 const secret = process.env.MY_SECRET;
 ```
 
-### This pattern (encrypted wrangler vars)
+### This pattern (encrypted Worker vars)
 
 ```typescript
 // Explicit initialization per request
@@ -332,7 +337,7 @@ curl http://localhost:8787/debug      # List all secrets
 │   ├── index.ts          # Worker entry point with demo endpoints
 │   ├── secrets.ts        # getSecret() API using AsyncLocalStorage
 │   └── dotenvx-decrypt.ts # Lower-level decryption utilities
-├── wrangler.jsonc        # Contains encrypted vars (safe to commit)
+├── cloudflare.config.ts  # Contains encrypted vars (safe to commit)
 ├── .dev.vars             # Local dev secrets (gitignored)
 └── .env.keys             # Generated by dotenvx (gitignored)
 ```
