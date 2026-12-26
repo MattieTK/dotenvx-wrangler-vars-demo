@@ -166,3 +166,6 @@ dist
 !.env.example
 .env.keys
 .wrangler/
+
+# cf build output, generated types, and local state
+.cloudflare/
